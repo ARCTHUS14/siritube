@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Álbum da família · SiriTube</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap">
+<style>
+:root{--ink:#0f1533;--mute:#5b6485;--card:#f2f4f9;--line:#e3e6ef;--verm:#e5442b;--amar:#ffe033;--azul:#1d3fc4;--turq:#1fc1c8;--tit:"Fredoka","Nunito","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;font:600 16.5px/1.5 "Nunito","Segoe UI",system-ui,sans-serif;color:var(--ink);background:#fff;overflow-x:clip}
+h1,h2,h3{font-family:var(--tit);font-weight:600;line-height:1.15;margin:0}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--verm);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.top{position:sticky;top:0;z-index:20;background:#fff;display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:1px solid var(--line)}
+.top a.m{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.top img{width:44px;height:44px;border-radius:50%;object-fit:cover;object-position:35% 30%;border:3px solid var(--verm)}
+.top b{font:700 22px var(--tit)}.top b span{color:var(--turq)}
+.top .esp{flex:1}
+.btn{border:0;border-radius:999px;background:var(--azul);color:#fff;font-weight:900;min-height:44px;padding:0 18px;display:inline-flex;align-items:center;gap:8px}
+.btn.red{background:var(--verm)}.btn.ghost{background:var(--card);color:var(--ink)}
+.btn svg{width:20px;height:20px;fill:currentColor}
+.pg{max-width:1400px;margin:0 auto;padding:0 18px 40px}
+.capa{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px;align-items:center;background:var(--turq);color:#06323a;border-radius:26px;padding:22px 26px;margin-top:18px}
+.capa h1{font-size:clamp(30px,4.4vw,48px)}
+.capa p{font-weight:700;font-size:17px;margin:8px 0 16px}
+.mosaico{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;border-radius:18px;overflow:hidden;aspect-ratio:16/9}
+.mosaico img{width:100%;height:100%;object-fit:cover;display:block;background:#bfeff1}
+@media(max-width:760px){.capa{grid-template-columns:1fr}}
+.login{max-width:460px;margin:40px auto;background:var(--card);border-radius:24px;padding:24px;text-align:center}
+.login img{width:96px;height:96px;border-radius:50%;object-fit:cover;object-position:35% 30%;border:4px solid var(--turq)}
+.login input{width:100%;font-size:18px;border:2px solid var(--line);border-radius:14px;padding:14px;margin:14px 0;text-align:center}
+.erro{color:#b42318;font-weight:800}
+.sec{margin-top:26px}.sec>h2{font-size:25px;margin-bottom:12px}
+.albuns{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
+.alb{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:8px}
+.alb:focus-visible{outline:3px solid var(--verm);outline-offset:4px;border-radius:16px}
+.alb .c{position:relative;aspect-ratio:4/3;border-radius:16px;overflow:hidden;background:var(--card);box-shadow:6px 6px 0 var(--amar)}
+.alb .c img{width:100%;height:100%;object-fit:cover;display:block}
+.alb .c span{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.75);color:#fff;font-size:13px;font-weight:900;border-radius:99px;padding:2px 10px}
+.alb h3{font:800 17px/1.25 "Nunito",sans-serif}.alb p{margin:0;color:var(--mute);font-size:14px;font-weight:700}
+.ah{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:18px}
+.ah h1{font-size:clamp(26px,3.6vw,40px);flex:1 1 300px}
+.fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:16px}
+.fotos button{border:0;padding:0;aspect-ratio:1;background:var(--card);border-radius:8px;overflow:hidden;position:relative}
+.fotos img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .3s}
+.fotos img.ok{opacity:1}
+.fotos .play{position:absolute;inset:0;display:grid;place-items:center}
+.fotos .play i{width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.6);display:grid;place-items:center}
+.fotos .play svg{width:20px;fill:#fff}
+.lb{position:fixed;inset:0;z-index:50;background:#000;display:grid;place-items:center}
+.lb img,.lb video{max-width:100vw;max-height:100vh;object-fit:contain}
+.lb .bar{position:absolute;left:0;right:0;top:0;display:flex;gap:8px;align-items:center;padding:10px;background:linear-gradient(rgba(0,0,0,.6),transparent);color:#fff}
+.lb .bar small{flex:1;font-weight:800}
+.lb button,.lb a{border:0;background:rgba(255,255,255,.18);color:#fff;border-radius:999px;min-height:44px;min-width:44px;padding:0 14px;font-weight:900;text-decoration:none;display:inline-grid;place-items:center}
+.lb .nav{position:absolute;top:50%;translate:0 -50%;width:52px;height:52px;font-size:26px}
+/* vídeo de fotos */
+.show{position:fixed;inset:0;z-index:60;background:#000;overflow:hidden;cursor:none}
+.show .q{position:absolute;inset:0;background-size:contain;background-position:center;background-repeat:no-repeat;opacity:0;transition:opacity 1.4s ease}
+.show .q.on{opacity:1}
+.show .q.kb{animation:kb var(--dur,7s) linear forwards}
+@keyframes kb{from{transform:scale(1) translate(0,0)}to{transform:scale(1.12) translate(var(--tx,1.5%),var(--ty,-1.5%))}}
+.show .leg{position:absolute;left:24px;bottom:20px;color:#fff;font:700 clamp(16px,2.4vw,26px) var(--tit);text-shadow:0 2px 12px rgba(0,0,0,.8)}
+.show .leg small{display:block;font:800 clamp(12px,1.5vw,16px) "Nunito",sans-serif;opacity:.85}
+.show .ctl{position:absolute;right:16px;top:16px;display:flex;gap:8px;opacity:0;transition:opacity .3s;cursor:default}
+.show:hover .ctl,.show.mexeu .ctl{opacity:1}
+.show .ctl button,.show .ctl label{border:0;background:rgba(255,255,255,.2);color:#fff;border-radius:999px;min-height:44px;padding:0 14px;font-weight:900;display:inline-flex;align-items:center;cursor:pointer}
+.show .abertura{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#fff;background:radial-gradient(circle,#1d3fc4,#000);transition:opacity 1.2s}
+.show .abertura h2{font-size:clamp(34px,6vw,72px);color:var(--amar)}
+.show .abertura p{font-weight:800;font-size:clamp(16px,2vw,22px)}
+.vazio{padding:50px 10px;text-align:center;color:var(--mute);font-weight:800;font-size:18px}
+</style>
+</head>
+<body>
+<header class="top">
+ <a class="m" href="index.html" aria-label="Voltar para o SiriTube"><img src="siri.webp" alt=""><b>Álbum da <span>família</span></b></a>
+ <span class="esp"></span>
+ <button class="btn ghost" type="button" id="bInicio" hidden>← Álbuns</button>
+ <button class="btn ghost" type="button" id="bSair" hidden>Sair</button>
+</header>
+<main class="pg" id="app"><p class="vazio">Abrindo o álbum…</p></main>
+<div class="lb" id="lb" hidden><div class="bar"><small id="lbT"></small><a id="lbBaixar" href="#" target="_blank" rel="noopener">Baixar original</a><button type="button" id="lbX" aria-label="Fechar">✕</button></div><div id="lbC"></div><button class="nav" type="button" id="lbA" style="left:10px" aria-label="Anterior">‹</button><button class="nav" type="button" id="lbP" style="right:10px" aria-label="Próxima">›</button></div>
+<div class="show" id="show" hidden><div class="q" id="q1"></div><div class="q" id="q2"></div><div class="leg" id="leg"></div>
+ <div class="abertura" id="abre"><div><h2 id="abT">Nossas memórias</h2><p id="abP"></p></div></div>
+ <div class="ctl"><button type="button" id="sPausa">Pausar</button><button type="button" id="sVel">Normal</button><label>♪ Música<input type="file" id="sMus" accept="audio/*" hidden></label><button type="button" id="sX">Fechar</button></div>
+ <audio id="musica" loop></audio></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script>
+{
+const URLSB='https://maxkiroeqoeinklczxvl.supabase.co',CHAVE='sb_publishable_MJ1dTAYl-VMF4nfj0jZ5WA_LXntmsmR',BF='siritube-fotos',FAMILIA='ruarogabi+familia@gmail.com';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sb=supabase.createClient(URLSB,CHAVE,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'siritube-album'}});
+const PLAY='<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+let FOTOS=[],ALB=[],atual=null,lista=[],idx=0;const URLS=new Map();
+const ano=d=>d?new Date(d).getFullYear():'';
+const dataBR=d=>d?new Date(d).toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric'}):'';
+
+/* ---- links assinados (fotos trancadas) ---- */
+async function assina(paths){const falta=paths.filter(p=>p&&!URLS.has(p));for(let i=0;i<falta.length;i+=200){const {data,error}=await sb.storage.from(BF).createSignedUrls(falta.slice(i,i+200),6*3600);if(!error)(data||[]).forEach(d=>{if(d.signedUrl)URLS.set(d.path,d.signedUrl)})}return paths.map(p=>URLS.get(p))}
+const obs=new IntersectionObserver(async es=>{const vis=es.filter(e=>e.isIntersecting).map(e=>e.target);vis.forEach(i=>obs.unobserve(i));if(!vis.length)return;await assina(vis.map(i=>i.dataset.p));vis.forEach(i=>{const u=URLS.get(i.dataset.p);if(u){i.onload=()=>i.classList.add('ok');i.src=u}})},{rootMargin:'400px'});
+const liga=()=>document.querySelectorAll('img[data-p]').forEach(i=>obs.observe(i));
+
+/* ---- entrar ---- */
+function telaLogin(msg){
+ $('#bSair').hidden=true;$('#bInicio').hidden=true;
+ $('#app').innerHTML=`<form class="login" id="fL"><img src="siri.webp" alt=""><h1 style="margin-top:12px">Álbum da família</h1><p>Digite a senha da família para ver as fotos.</p><input id="senha" type="password" autocomplete="current-password" placeholder="Senha da família" required aria-label="Senha da família"><button class="btn red" type="submit" style="width:100%">Abrir o álbum</button><p id="msg">${msg?'<span class="erro">'+esc(msg)+'</span>':''}</p></form>`;
+ $('#fL').addEventListener('submit',async e=>{e.preventDefault();$('#msg').textContent='Abrindo…';const {error}=await sb.auth.signInWithPassword({email:FAMILIA,password:$('#senha').value});$('#senha').value='';if(error){$('#msg').innerHTML='<span class="erro">Senha errada. Tente de novo.</span>';return}carrega()});
+ $('#senha').focus();
+}
+$('#bSair').addEventListener('click',async()=>{await sb.auth.signOut();URLS.clear();telaLogin()});
+
+async function carrega(){
+ const {data:s}=await sb.auth.getSession();if(!s.session)return telaLogin();
+ const {data:pode}=await sb.rpc('siritube_pode_ver_fotos');if(!pode)return telaLogin('Esta conta não tem acesso ao álbum.');
+ $('#app').innerHTML='<p class="vazio">Buscando as fotos…</p>';
+ FOTOS=[];let de=0;while(true){const {data,error}=await sb.from('siritube_fotos').select('caminho,album,nome,tipo,data,objeto,medio,thumb').order('data',{ascending:true}).range(de,de+999);if(error){$('#app').innerHTML='<p class="vazio">'+esc(error.message)+'</p>';return}FOTOS.push(...data);if(data.length<1000)break;de+=1000}
+ const m=new Map();FOTOS.forEach(f=>{if(!m.has(f.album))m.set(f.album,[]);m.get(f.album).push(f)});
+ ALB=[...m.entries()].map(([nome,its])=>({nome,its,ini:its[0].data,fim:its[its.length-1].data})).sort((a,b)=>(new Date(b.ini)-new Date(a.ini)));
+ $('#bSair').hidden=false;rota();
+}
+
+/* ---- telas ---- */
+function home(){
+ $('#bInicio').hidden=true;
+ if(!FOTOS.length){$('#app').innerHTML='<p class="vazio">O álbum ainda está vazio. A Gabi está enviando as fotos!</p>';return}
+ const fotos=FOTOS.filter(f=>f.tipo==='f'),amostra=[...fotos].sort(()=>Math.random()-.5).slice(0,8);
+ const anos=[...new Set(FOTOS.map(f=>ano(f.data)).filter(Boolean))].sort();
+ let h=`<section class="capa"><div><h1>Nossas memórias</h1><p>${fotos.length} fotos e ${FOTOS.length-fotos.length} vídeos em ${ALB.length} álbuns${anos.length?', de '+anos[0]+' a '+anos[anos.length-1]:''}.</p><button class="btn red" type="button" data-show="tudo">${PLAY} Ver o vídeo de fotos</button></div><div class="mosaico">${amostra.map(f=>`<img data-p="${esc(f.thumb||f.medio)}" alt="">`).join('')}</div></section>`;
+ h+=`<section class="sec"><h2>Álbuns</h2><div class="albuns">${ALB.map((a,i)=>{const c=a.its.find(f=>f.thumb)||a.its[0];const a1=ano(a.ini),a2=ano(a.fim);return `<button class="alb" type="button" data-alb="${i}"><div class="c"><img data-p="${esc(c.thumb||c.medio||'')}" alt=""><span>${a.its.length}</span></div><h3>${esc(a.nome)}</h3><p>${a1}${a2&&a2!==a1?'–'+a2:''}</p></button>`}).join('')}</div></section>`;
+ $('#app').innerHTML=h;liga();window.scrollTo({top:0});
+}
+function album(i){
+ const a=ALB[i];if(!a)return home();atual=a;$('#bInicio').hidden=false;
+ const nf=a.its.filter(f=>f.tipo==='f').length;
+ $('#app').innerHTML=`<div class="ah"><h1>${esc(a.nome)}</h1>${nf?`<button class="btn red" type="button" data-show="${i}">${PLAY} Vídeo de fotos deste álbum</button>`:''}</div><p style="color:var(--mute);margin:4px 0 0">${a.its.length} itens · ${dataBR(a.ini)}${a.fim&&ano(a.fim)!==ano(a.ini)?' a '+dataBR(a.fim):''}</p><div class="fotos">${a.its.map((f,j)=>`<button type="button" data-ft="${j}" aria-label="${esc(f.nome)}"><img data-p="${esc(f.thumb||f.medio||'')}" alt="">${f.tipo==='v'?`<span class="play"><i>${PLAY}</i></span>`:''}</button>`).join('')}</div>`;
+ liga();window.scrollTo({top:0});
+}
+function rota(){const h=location.hash.slice(1);if(h.startsWith('a')&&ALB[+h.slice(1)])album(+h.slice(1));else home()}
+addEventListener('hashchange',()=>{if(FOTOS.length)rota()});
+$('#bInicio').addEventListener('click',()=>location.hash='');
+
+/* ---- ver foto ---- */
+async function abre(j){
+ lista=atual.its;idx=(j+lista.length)%lista.length;const f=lista[idx];
+ $('#lb').hidden=false;$('#lbT').textContent=(f.tipo==='v'?'Vídeo · ':'')+dataBR(f.data)+'  ('+(idx+1)+' de '+lista.length+')';
+ const [u,o]=await assina([f.tipo==='f'?(f.medio||f.objeto):f.objeto,f.objeto]);
+ $('#lbC').innerHTML=f.tipo==='f'?`<img src="${esc(u)}" alt="${esc(f.nome)}">`:`<video src="${esc(u)}" controls autoplay playsinline></video>`;
+ $('#lbBaixar').href=o||'#';
+}
+$('#lbX').onclick=()=>{$('#lb').hidden=true;$('#lbC').innerHTML=''};$('#lbA').onclick=()=>abre(idx-1);$('#lbP').onclick=()=>abre(idx+1);
+document.addEventListener('keydown',e=>{if(!$('#lb').hidden){if(e.key==='Escape')$('#lbX').click();if(e.key==='ArrowRight')abre(idx+1);if(e.key==='ArrowLeft')abre(idx-1)}else if(!$('#show').hidden){if(e.key==='Escape')fechaShow();if(e.key===' '){e.preventDefault();$('#sPausa').click()}}});
+
+/* ---- vídeo de fotos ---- */
+let S={fotos:[],i:0,t:null,pausa:false,vel:7,lado:0};
+async function show(qual){
+ const base=qual==='tudo'?FOTOS:ALB[+qual].its;S.fotos=base.filter(f=>f.tipo==='f'&&(f.medio||f.objeto));if(!S.fotos.length)return;
+ S.i=0;S.pausa=false;$('#sPausa').textContent='Pausar';
+ $('#abT').textContent=qual==='tudo'?'Nossas memórias':ALB[+qual].nome;$('#abP').textContent=S.fotos.length+' fotos · com carinho, para a Belinha';
+ const el=$('#show');el.hidden=false;$('#abre').style.opacity=1;['#q1','#q2'].forEach(s=>{$(s).className='q';$(s).style.backgroundImage=''});$('#leg').innerHTML='';
+ try{await el.requestFullscreen()}catch(e){}
+ const m=$('#musica');if(m.src)m.play().catch(()=>{});
+ await assina(S.fotos.slice(0,6).map(f=>f.medio||f.objeto));
+ setTimeout(()=>{$('#abre').style.opacity=0;passo()},2600);
+}
+async function passo(){
+ clearTimeout(S.t);if($('#show').hidden)return;
+ const f=S.fotos[S.i%S.fotos.length];const p=f.medio||f.objeto;const [u]=await assina([p]);
+ assina(S.fotos.slice(S.i+1,S.i+6).map(x=>x.medio||x.objeto));
+ await new Promise(r=>{const im=new Image();im.onload=im.onerror=r;im.src=u});
+ S.lado^=1;const on=$(S.lado?'#q1':'#q2'),off=$(S.lado?'#q2':'#q1');
+ on.style.backgroundImage=`url("${u}")`;on.style.setProperty('--dur',(S.vel+1.5)+'s');on.style.setProperty('--tx',(Math.random()*4-2).toFixed(1)+'%');on.style.setProperty('--ty',(Math.random()*4-2).toFixed(1)+'%');
+ on.classList.remove('kb');void on.offsetWidth;on.classList.add('on','kb');off.classList.remove('on');
+ $('#leg').innerHTML=`${esc(f.album)}<small>${esc(dataBR(f.data))}</small>`;
+ S.i++;if(!S.pausa)S.t=setTimeout(passo,S.vel*1000);
+}
+function fechaShow(){clearTimeout(S.t);$('#show').hidden=true;$('#musica').pause();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
+$('#sX').onclick=fechaShow;
+$('#sPausa').onclick=()=>{S.pausa=!S.pausa;$('#sPausa').textContent=S.pausa?'Continuar':'Pausar';if(S.pausa){clearTimeout(S.t);$('#musica').pause()}else{passo();if($('#musica').src)$('#musica').play().catch(()=>{})}};
+$('#sVel').onclick=()=>{const o=[[7,'Normal'],[4,'Rápido'],[11,'Devagar']];const k=(o.findIndex(x=>x[0]===S.vel)+1)%o.length;S.vel=o[k][0];$('#sVel').textContent=o[k][1]};
+$('#sMus').onchange=e=>{const f=e.target.files[0];if(!f)return;const m=$('#musica');m.src=URL.createObjectURL(f);m.play().catch(()=>{})};
+let mT;$('#show').addEventListener('pointermove',()=>{$('#show').classList.add('mexeu');clearTimeout(mT);mT=setTimeout(()=>$('#show').classList.remove('mexeu'),2500)});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&!$('#show').hidden){}});
+
+document.addEventListener('click',e=>{const t=e.target.closest('[data-alb],[data-ft],[data-show]');if(!t)return;
+ if(t.dataset.alb!=null){location.hash='a'+t.dataset.alb;return}
+ if(t.dataset.ft!=null){abre(+t.dataset.ft);return}
+ if(t.dataset.show!=null)show(t.dataset.show)});
+carrega();
+}
+</script>
+</body>
+</html>
