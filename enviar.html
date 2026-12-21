@@ -48,6 +48,7 @@ small{color:var(--mute)}
   <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:800">Prefiro entrar com senha</summary>
   <form id="fLogin">
    <label for="senha">Senha</label><input id="senha" type="password" autocomplete="current-password" required>
+   <label style="font-weight:700;display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="verSenha" style="width:20px;height:20px"> Mostrar a senha enquanto digito</label>
    <p><button type="submit" id="bEntrar">Entrar</button> <span id="msgLogin"></span></p>
   </form></details>
  </section>
@@ -110,6 +111,7 @@ $('#fLink').addEventListener('submit',async e=>{e.preventDefault();$('#bLink').d
  if(error){$('#msgLink').innerHTML='<span class="erro">'+esc(/rate|seconds/i.test(error.message)?'Espere um pouquinho e tente de novo (limite de e-mails).':error.message)+'</span>';return}
  $('#msgLink').innerHTML='<span class="ok">Pronto! Abra o seu Gmail e clique no link do e-mail (veja no spam também).</span>'});
 {const q=new URLSearchParams(location.hash.slice(1));if(q.get('error_description'))$('#msgLink').innerHTML='<span class="erro">'+esc(q.get('error_code')==='otp_expired'?'O link expirou. Peça um novo.':q.get('error_description'))+'</span>'}
+$('#verSenha').addEventListener('change',e=>{$('#senha').type=e.target.checked?'text':'password'});
 $('#fLogin').addEventListener('submit',async e=>{e.preventDefault();$('#bEntrar').disabled=true;$('#msgLogin').textContent='Entrando…';
  const {data,error}=await sb.auth.signInWithPassword({email:$('#email').value.trim(),password:$('#senha').value});
  $('#senha').value='';$('#bEntrar').disabled=false;
