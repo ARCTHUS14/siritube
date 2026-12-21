@@ -40,12 +40,16 @@ small{color:var(--mute)}
 <main>
  <section class="caixa" id="boxLogin">
   <h2>1. Entrar</h2>
-  <p>Use a sua conta do Supabase (a mesma do Crespo e da Liga Penta).</p>
-  <form id="fLogin">
+  <p>Vamos mandar um link de entrada para o seu e-mail. É só abrir o e-mail e clicar no link: você volta para esta página já logada.</p>
+  <form id="fLink">
    <label for="email">E-mail</label><input id="email" type="email" autocomplete="username" value="ruarogabi@gmail.com" required>
+   <p><button type="submit" id="bLink">Me mande o link</button> <span id="msgLink"></span></p>
+  </form>
+  <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:800">Prefiro entrar com senha</summary>
+  <form id="fLogin">
    <label for="senha">Senha</label><input id="senha" type="password" autocomplete="current-password" required>
    <p><button type="submit" id="bEntrar">Entrar</button> <span id="msgLogin"></span></p>
-  </form>
+  </form></details>
  </section>
 
  <section class="caixa" id="boxPasta" hidden>
@@ -78,7 +82,7 @@ const TUS='https://maxkiroeqoeinklczxvl.storage.supabase.co/storage/v1/upload/re
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sb=supabase.createClient(URLSB,CHAVE,{auth:{persistSession:true,autoRefreshToken:true}});
-let token=null;sb.auth.onAuthStateChange((_e,s)=>{token=s?s.access_token:null});
+let token=null;sb.auth.onAuthStateChange((ev,s)=>{token=s?s.access_token:null;if(ev==='SIGNED_IN'&&s&&$('#boxLogin')&&!$('#boxLogin').hidden)logado()});
 
 /* ---- mesmas regras de nome do SiriTube ---- */
 const TIPO={mp4:'v',webm:'v',m4v:'v',mov:'v',ogv:'v',mp3:'a',m4a:'a',wav:'a',ogg:'a',pdf:'p',docx:'d',doc:'d',rtf:'d',txt:'d',xlsx:'d',xls:'d',pptx:'s',ppt:'s',pps:'s',ppsx:'s',jpg:'i',jpeg:'i',png:'i'};
@@ -100,13 +104,19 @@ const tempo=s=>{if(!isFinite(s)||s<0)return'–';const h=Math.floor(s/3600),m=Ma
 
 /* ---- 1. login ---- */
 sb.auth.getSession().then(({data})=>{if(data.session){token=data.session.access_token;logado()}});
+$('#fLink').addEventListener('submit',async e=>{e.preventDefault();$('#bLink').disabled=true;$('#msgLink').textContent='Enviando…';
+ const {error}=await sb.auth.signInWithOtp({email:$('#email').value.trim(),options:{shouldCreateUser:false,emailRedirectTo:location.origin+location.pathname}});
+ $('#bLink').disabled=false;
+ if(error){$('#msgLink').innerHTML='<span class="erro">'+esc(/rate|seconds/i.test(error.message)?'Espere um pouquinho e tente de novo (limite de e-mails).':error.message)+'</span>';return}
+ $('#msgLink').innerHTML='<span class="ok">Pronto! Abra o seu Gmail e clique no link do e-mail (veja no spam também).</span>'});
+{const q=new URLSearchParams(location.hash.slice(1));if(q.get('error_description'))$('#msgLink').innerHTML='<span class="erro">'+esc(q.get('error_code')==='otp_expired'?'O link expirou. Peça um novo.':q.get('error_description'))+'</span>'}
 $('#fLogin').addEventListener('submit',async e=>{e.preventDefault();$('#bEntrar').disabled=true;$('#msgLogin').textContent='Entrando…';
  const {data,error}=await sb.auth.signInWithPassword({email:$('#email').value.trim(),password:$('#senha').value});
  $('#senha').value='';$('#bEntrar').disabled=false;
- if(error){$('#msgLogin').innerHTML='<span class="erro">'+esc(error.message==='Invalid login credentials'?'E-mail ou senha não conferem.':error.message)+'</span>';return}
+ if(error){$('#msgLogin').innerHTML='<span class="erro">'+esc(error.message==='Invalid login credentials'?'Senha não confere. Use o link por e-mail.':error.message)+'</span>';return}
  token=data.session.access_token;logado()});
 async function logado(){const {data}=await sb.rpc('siritube_is_admin');if(!data){$('#msgLogin').innerHTML='<span class="erro">Essa conta não tem permissão de admin do SiriTube.</span>';return}
- $('#boxLogin').hidden=true;$('#boxPasta').hidden=false}
+ $('#boxLogin').hidden=true;$('#boxPasta').hidden=false;if(location.hash)history.replaceState(null,'',location.pathname)}
 
 /* ---- 2. pasta ---- */
 let fila=[],total=0,feitoBytes=0,feitos=0;
