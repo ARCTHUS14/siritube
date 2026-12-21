@@ -156,7 +156,7 @@ function confete(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)retu
 /* ---- dados ---- */
 const URLSB='https://maxkiroeqoeinklczxvl.supabase.co',CHAVE='sb_publishable_MJ1dTAYl-VMF4nfj0jZ5WA_LXntmsmR';
 const sb=window.supabase?supabase.createClient(URLSB,CHAVE,{auth:{persistSession:false}}):null;
-const PUB=URLSB+'/storage/v1/object/public/';
+const PUB=URLSB+'/storage/v1/object/public/siritube/';
 let CAT=[];
 let PR={};try{PR=JSON.parse(localStorage.getItem('siritube-progresso')||'{}')||{}}catch(e){}
 const salva=()=>{try{localStorage.setItem('siritube-progresso',JSON.stringify(PR))}catch(e){}};
