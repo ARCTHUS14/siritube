@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SiriTube · Enviar aulas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap">
+<style>
+:root{--ink:#0f1533;--mute:#5b6485;--card:#f2f4f9;--line:#e3e6ef;--verm:#e5442b;--amar:#ffe033;--azul:#1d3fc4;--tit:"Fredoka","Nunito","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:600 16.5px/1.5 "Nunito","Segoe UI",system-ui,sans-serif;color:var(--ink);background:#fff}
+h1,h2{font-family:var(--tit);font-weight:600;margin:0;line-height:1.15}
+.top{background:var(--amar);padding:22px 20px}
+.top div{max-width:900px;margin:0 auto;display:flex;gap:16px;align-items:center}
+.top img{width:64px;height:64px;border-radius:50%;object-fit:cover;object-position:35% 30%;border:3px solid var(--verm)}
+.top h1{font-size:clamp(26px,4vw,38px)}
+main{max-width:900px;margin:0 auto;padding:20px}
+.caixa{background:var(--card);border-radius:20px;padding:20px;margin-top:18px}
+label{display:block;font-weight:800;margin:10px 0 4px}
+input[type=email],input[type=password]{width:100%;font:inherit;font-size:16px;border:2px solid var(--line);border-radius:12px;padding:12px;background:#fff}
+button,.btn{border:0;border-radius:999px;background:var(--azul);color:#fff;font:900 16px "Nunito",sans-serif;min-height:48px;padding:0 22px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button.red{background:var(--verm)}button.ghost{background:#fff;color:var(--ink);border:2px solid var(--line)}
+button:disabled{opacity:.5;cursor:default}
+.passo{display:flex;gap:12px;align-items:flex-start;margin:10px 0}
+.passo b.n{flex:none;width:32px;height:32px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-family:var(--tit)}
+.big{font:700 42px var(--tit)}
+.barra{height:18px;border-radius:10px;background:#dfe3ee;overflow:hidden;margin:10px 0}.barra b{display:block;height:100%;background:var(--verm);width:0;transition:width .5s}
+.nums{display:flex;flex-wrap:wrap;gap:10px}.nums div{background:#fff;border-radius:14px;padding:10px 14px}.nums b{font:700 22px var(--tit);display:block}.nums span{font-size:13px;color:var(--mute);font-weight:800}
+.ag{display:grid;gap:6px;margin-top:12px}
+.ag div{background:#fff;border-radius:12px;padding:8px 12px;font-size:14.5px}
+.ag i{display:block;height:6px;border-radius:4px;background:#dfe3ee;margin-top:6px;overflow:hidden}.ag i b{display:block;height:100%;background:var(--azul)}
+.erro{color:#b42318;font-weight:800}
+.ok{color:#14803e;font-weight:800}
+small{color:var(--mute)}
+#log{max-height:200px;overflow:auto;font-size:13.5px;background:#fff;border-radius:12px;padding:10px;margin-top:10px}
+</style>
+</head>
+<body>
+<header class="top"><div><img src="siri.webp" alt=""><div><h1>Área da Gabi: enviar aulas</h1><small style="color:#3b4466">Sobe os vídeos, áudios e apostilas da pasta ESTUDOS SIBELE para o SiriTube da Belinha.</small></div></div></header>
+<main>
+ <section class="caixa" id="boxLogin">
+  <h2>1. Entrar</h2>
+  <p>Use a sua conta do Supabase (a mesma do Crespo e da Liga Penta).</p>
+  <form id="fLogin">
+   <label for="email">E-mail</label><input id="email" type="email" autocomplete="username" value="ruarogabi@gmail.com" required>
+   <label for="senha">Senha</label><input id="senha" type="password" autocomplete="current-password" required>
+   <p><button type="submit" id="bEntrar">Entrar</button> <span id="msgLogin"></span></p>
+  </form>
+ </section>
+
+ <section class="caixa" id="boxPasta" hidden>
+  <h2>2. Escolher a pasta</h2>
+  <div class="passo"><b class="n">1</b><span>Clique no botão e escolha a pasta <b>G:\ESTUDOS SIBELE</b> (a pasta inteira).</span></div>
+  <div class="passo"><b class="n">2</b><span>O navegador vai perguntar se pode "carregar" os arquivos: clique em <b>Carregar</b>. Nada sai do computador antes de você clicar em começar.</span></div>
+  <p><label class="btn" style="display:inline-flex;margin:0" for="pasta">Escolher a pasta ESTUDOS SIBELE</label><input id="pasta" type="file" webkitdirectory multiple hidden></p>
+  <p id="resumo"></p>
+  <p id="boxComecar" hidden><button class="red" type="button" id="bComecar">Começar a enviar</button></p>
+ </section>
+
+ <section class="caixa" id="boxEnvio" hidden>
+  <h2>3. Enviando</h2>
+  <p>Deixe esta página aberta e o computador ligado. Se parar (internet caiu, fechou a página), é só abrir de novo, escolher a mesma pasta e começar: ele continua de onde parou.</p>
+  <div class="big" id="pct">0%</div>
+  <div class="barra"><b id="barra"></b></div>
+  <div class="nums"><div><b id="nFeitos">0</b><span>arquivos enviados</span></div><div><b id="nFalta">0</b><span>faltam</span></div><div><b id="nBytes">0</b><span>enviados</span></div><div><b id="nTempo">–</b><span>tempo restante</span></div></div>
+  <p style="margin-top:14px"><button class="ghost" type="button" id="bPausa">Pausar</button></p>
+  <div class="ag" id="agora"></div>
+  <div id="log"></div>
+ </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/dist/tus.min.js"></script>
+<script>
+{
+const URLSB='https://maxkiroeqoeinklczxvl.supabase.co',CHAVE='sb_publishable_MJ1dTAYl-VMF4nfj0jZ5WA_LXntmsmR',BUCKET='siritube';
+const TUS='https://maxkiroeqoeinklczxvl.storage.supabase.co/storage/v1/upload/resumable';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sb=supabase.createClient(URLSB,CHAVE,{auth:{persistSession:true,autoRefreshToken:true}});
+let token=null;sb.auth.onAuthStateChange((_e,s)=>{token=s?s.access_token:null});
+
+/* ---- mesmas regras de nome do SiriTube ---- */
+const TIPO={mp4:'v',webm:'v',m4v:'v',mov:'v',ogv:'v',mp3:'a',m4a:'a',wav:'a',ogg:'a',pdf:'p',docx:'d',doc:'d',rtf:'d',txt:'d',xlsx:'d',xls:'d',pptx:'s',ppt:'s',pps:'s',ppsx:'s',jpg:'i',jpeg:'i',png:'i'};
+const MIME={mp4:'video/mp4',webm:'video/webm',m4v:'video/mp4',mov:'video/quicktime',ogv:'video/ogg',mp3:'audio/mpeg',m4a:'audio/mp4',wav:'audio/wav',ogg:'audio/ogg',pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',doc:'application/msword',rtf:'application/rtf',txt:'text/plain',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',xls:'application/vnd.ms-excel',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',ppt:'application/vnd.ms-powerpoint',pps:'application/vnd.ms-powerpoint',ppsx:'application/vnd.openxmlformats-officedocument.presentationml.slideshow',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png'};
+const CURSO={'01':'Unicesumar','02':'INNAP – Naturopatia','03':'Massagem, ventosa e bandagem','04':'Nutrição e saúde natural','05':'Palestras e áudios','06':'Outros cursos e apostilas','07':'Estudos da igreja'};
+const PULA=/^(08|09)\b/;
+const frase=b=>{const up=(b.match(/[A-ZÀ-Ý]/g)||[]).length;if(up>b.replace(/[^A-Za-zÀ-ÿ]/g,'').length*.6){b=b.toLowerCase();b=b[0].toUpperCase()+b.slice(1)}return b};
+function bonito(n,video){let b=n.replace(/\.[^.]+$/,'');while(/\.(docx?|pdf|pptx?)$/i.test(b))b=b.replace(/\.[^.]+$/,'');b=b.replace(/[_+]/g,' ').replace(/\s*\(\d+\)$/,'').replace(/\s+/g,' ').trim();
+ if(/^[0-9a-f]{24,}$/i.test(b))return video?'Vídeo sem nome':'Arquivo sem nome';
+ {const t=b.match(/^artist - track (\d+)$/i);if(t)return 'Faixa '+t[1]}
+ b=b.replace(/^EGRAD \w+ \d+\s*/i,'');
+ if(video&&/\b(aula|v[ií]deo|aul)\b/i.test(b)){const n=(b.match(/\d+/g)||[]).filter(x=>x.length<=2);return n.length?'Aula '+(+n[0]):'Aula extra'}
+ b=frase(b);return b[0]?b[0].toUpperCase()+b.slice(1):n}
+const pasta=n=>frase(n.replace(/[_+]/g,' ').replace(/\s+/g,' ').trim());
+const slug=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9.-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'').slice(-80)||'arquivo';
+const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)};
+const mb=s=>s>=1e9?(s/1e9).toFixed(1).replace('.',',')+' GB':s>=1e6?Math.round(s/1e6)+' MB':Math.max(1,Math.round(s/1e3))+' KB';
+const tempo=s=>{if(!isFinite(s)||s<0)return'–';const h=Math.floor(s/3600),m=Math.round(s%3600/60);return h?h+'h '+m+'min':m+' min'};
+
+/* ---- 1. login ---- */
+sb.auth.getSession().then(({data})=>{if(data.session){token=data.session.access_token;logado()}});
+$('#fLogin').addEventListener('submit',async e=>{e.preventDefault();$('#bEntrar').disabled=true;$('#msgLogin').textContent='Entrando…';
+ const {data,error}=await sb.auth.signInWithPassword({email:$('#email').value.trim(),password:$('#senha').value});
+ $('#senha').value='';$('#bEntrar').disabled=false;
+ if(error){$('#msgLogin').innerHTML='<span class="erro">'+esc(error.message==='Invalid login credentials'?'E-mail ou senha não conferem.':error.message)+'</span>';return}
+ token=data.session.access_token;logado()});
+async function logado(){const {data}=await sb.rpc('siritube_is_admin');if(!data){$('#msgLogin').innerHTML='<span class="erro">Essa conta não tem permissão de admin do SiriTube.</span>';return}
+ $('#boxLogin').hidden=true;$('#boxPasta').hidden=false}
+
+/* ---- 2. pasta ---- */
+let fila=[],total=0,feitoBytes=0,feitos=0;
+$('#pasta').addEventListener('change',async e=>{
+ const files=[...e.target.files];$('#resumo').textContent='Conferindo '+files.length+' arquivos…';
+ const ja=new Map();let de=0;while(true){const {data,error}=await sb.from('siritube_arquivos').select('caminho,tamanho,objeto').range(de,de+999);if(error){$('#resumo').innerHTML='<span class="erro">'+esc(error.message)+'</span>';return}data.forEach(r=>ja.set(r.caminho,r));if(data.length<1000)break;de+=1000}
+ const vistoV=new Set();fila=[];let pulados=0,jaFeitos=0;
+ for(const f of files){
+  const parts=f.webkitRelativePath.split('/').slice(1);if(parts.length<2)continue;
+  if(parts.some(p=>p.startsWith('_')||/_files$/.test(p))||parts[0]==='siritube'||PULA.test(parts[0])){pulados++;continue}
+  const nome=parts[parts.length-1],ext=(nome.split('.').pop()||'').toLowerCase(),t=TIPO[ext];
+  if(!t||/^(thumbs\.db|desktop\.ini)$/i.test(nome)||/^(albumart|folder\.)/i.test(nome)||(t==='i'&&f.size<60000)){pulados++;continue}
+  if(t==='v'){const k=f.size+'v';if(vistoV.has(k)){pulados++;continue}vistoV.add(k)}
+  const caminho=parts.join('/'),r=ja.get(caminho);
+  if(r&&r.objeto&&+r.tamanho===f.size){jaFeitos++;continue}
+  const cod=parts[0].slice(0,2);
+  fila.push({f,caminho,t,ext,curso:CURSO[cod]||pasta(parts[0].replace(/^\d+\s*/,'')),modulo:parts.length>2?pasta(parts[1]):'Arquivos da pasta',sub:parts.length>3?parts.slice(2,-1).join('/'):'',nome:bonito(nome,t==='v'),objeto:'c'+slug(cod)+'/'+hash(caminho)+'-'+slug(nome)});
+ }
+ const pr=x=>(x.t==='v'?0:'pds'.includes(x.t)?1:x.t==='a'?2:3)*10+(x.caminho.startsWith('02')?0:x.caminho.startsWith('01')?1:2);
+ fila.sort((a,b)=>pr(a)-pr(b)||a.caminho.localeCompare(b.caminho,'pt',{numeric:true}));
+ total=fila.reduce((s,x)=>s+x.f.size,0);
+ const nv=fila.filter(x=>x.t==='v').length;
+ $('#resumo').innerHTML=fila.length?`Encontrei <b>${fila.length} arquivos para enviar</b> (${nv} vídeos), somando <b>${mb(total)}</b>.${jaFeitos?' '+jaFeitos+' já estavam no SiriTube.':''} Os vídeos vão primeiro, começando pelo INNAP. As pastas 08 (certificados) e 09 ficam de fora.`:`<span class="ok">Tudo já está no SiriTube! ${jaFeitos} arquivos.</span>`;
+ $('#boxComecar').hidden=!fila.length;
+});
+
+/* ---- 3. envio ---- */
+let pausado=false,ativos=new Map(),inicio=0,bytesInicio=0,idx=0;
+const LIM=2;
+$('#bComecar').addEventListener('click',()=>{$('#boxPasta').hidden=true;$('#boxEnvio').hidden=false;inicio=Date.now();bytesInicio=0;acorda();for(let i=0;i<LIM;i++)proximo();tick()});
+$('#bPausa').addEventListener('click',()=>{pausado=!pausado;$('#bPausa').textContent=pausado?'Continuar':'Pausar';
+ if(pausado)ativos.forEach(a=>a.up&&a.up.abort());else{ativos.forEach(a=>a.up&&a.up.start())}});
+let wake=null;async function acorda(){try{wake=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!wake)acorda()});
+function log(t,cl){const d=document.createElement('div');if(cl)d.className=cl;d.textContent=new Date().toLocaleTimeString('pt-BR').slice(0,5)+'  '+t;$('#log').prepend(d)}
+function proximo(){if(pausado)return;if(idx>=fila.length){if(!ativos.size)fim();return}const it=fila[idx++];envia(it,0)}
+async function registra(it){const {error}=await sb.from('siritube_arquivos').upsert({caminho:it.caminho,curso:it.curso,modulo:it.modulo,sub:it.sub,nome:it.nome,tipo:it.t,tamanho:it.f.size,objeto:it.objeto,enviado_em:new Date().toISOString()});if(error)throw error}
+function envia(it,tent){
+ const a={it,env:0};ativos.set(it.caminho,a);
+ const ok=async()=>{try{await registra(it);feitos++;feitoBytes+=it.f.size;log('Enviado: '+it.curso+' › '+it.modulo+' › '+it.nome,'ok')}catch(e){log('Subiu, mas não registrou '+it.caminho+': '+(e.message||e),'erro')}ativos.delete(it.caminho);proximo()};
+ const falha=e=>{ativos.delete(it.caminho);if(tent<4){log('Tentando de novo ('+(tent+1)+'): '+it.nome);setTimeout(()=>{if(!pausado)envia(it,tent+1);else fila.splice(idx,0,it)},5000*(tent+1))}else{log('Não consegui enviar '+it.caminho+': '+(e&&e.message||e),'erro');proximo()}};
+ if(it.f.size<=6*1024*1024){
+  sb.storage.from(BUCKET).upload(it.objeto,it.f,{upsert:true,contentType:MIME[it.ext]||it.f.type||'application/octet-stream',cacheControl:'31536000'}).then(({error})=>{if(error)falha(error);else{a.env=it.f.size;ok()}}).catch(falha);return}
+ const up=new tus.Upload(it.f,{endpoint:TUS,retryDelays:[0,3000,5000,10000,20000],chunkSize:6*1024*1024,uploadDataDuringCreation:true,removeFingerprintOnSuccess:true,
+  headers:{'x-upsert':'true'},
+  metadata:{bucketName:BUCKET,objectName:it.objeto,contentType:MIME[it.ext]||it.f.type||'application/octet-stream',cacheControl:'31536000'},
+  onBeforeRequest:req=>{req.setHeader('authorization','Bearer '+token);req.setHeader('apikey',CHAVE)},
+  onProgress:(s)=>{a.env=s},onError:falha,onSuccess:()=>{a.env=it.f.size;ok()}});
+ a.up=up;
+ up.findPreviousUploads().then(p=>{if(p.length)up.resumeFromPreviousUpload(p[0]);up.start()});
+}
+function tick(){
+ let env=feitoBytes;ativos.forEach(a=>env+=a.env);
+ const pct=total?env/total*100:100,el=(Date.now()-inicio)/1000,vel=el>20?env/el:0;
+ $('#pct').textContent=(pct>=99.95&&env<total?99.9:pct).toFixed(1).replace('.',',')+'%';$('#barra').style.width=pct+'%';
+ $('#nFeitos').textContent=feitos;$('#nFalta').textContent=fila.length-feitos;$('#nBytes').textContent=mb(env)+' de '+mb(total);$('#nTempo').textContent=pausado?'pausado':vel?tempo((total-env)/vel):'calculando…';
+ $('#agora').innerHTML=[...ativos.values()].map(a=>`<div>${esc(a.it.curso+' › '+a.it.modulo+' › '+a.it.nome)} <small>${mb(a.env)} de ${mb(a.it.f.size)}</small><i><b style="width:${(a.env/a.it.f.size*100).toFixed(1)}%"></b></i></div>`).join('');
+ if(idx<fila.length||ativos.size)setTimeout(tick,1000);
+}
+function fim(){$('#pct').textContent='100%';$('#barra').style.width='100%';$('#nTempo').textContent='pronto!';$('#agora').innerHTML='<div class="ok">Tudo enviado! A Belinha já pode assistir no SiriTube.</div>';log('Envio terminado.','ok');try{wake&&wake.release()}catch(e){}}
+addEventListener('beforeunload',e=>{if(ativos.size){e.preventDefault();e.returnValue=''}});
+}
+</script>
+</body>
+</html>
