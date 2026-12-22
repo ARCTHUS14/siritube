@@ -116,7 +116,13 @@ async function carrega(){
  const {data:s}=await sb.auth.getSession();if(!s.session)return telaLogin();
  const {data:pode}=await sb.rpc('siritube_pode_ver_fotos');if(!pode)return telaLogin('Esta conta não tem acesso ao álbum.');
  $('#app').innerHTML='<p class="vazio">Buscando as fotos…</p>';
- FOTOS=[];let de=0;while(true){const {data,error}=await sb.from('siritube_fotos').select('caminho,album,nome,tipo,data,objeto,medio,thumb').order('data',{ascending:true}).range(de,de+999);if(error){$('#app').innerHTML='<p class="vazio">'+esc(error.message)+'</p>';return}FOTOS.push(...data);if(data.length<1000)break;de+=1000}
+ const {count,error:ec}=await sb.from('siritube_fotos').select('caminho',{count:'exact',head:true});if(ec){$('#app').innerHTML='<p class="vazio">'+esc(ec.message)+'</p>';return}
+ const P=1000,pags=Math.ceil((count||0)/P),res=new Array(pags);let prontas=0,erro=null,prox=0;
+ const msgB=()=>{$('#app').innerHTML=`<p class="vazio">Buscando as fotos… ${Math.min(prontas*P,count)} de ${count}</p>`};msgB();
+ const pega=async()=>{while(prox<pags&&!erro){const k=prox++;for(let t=0;t<3;t++){const {data,error}=await sb.from('siritube_fotos').select('caminho,album,nome,tipo,data,objeto,medio,thumb').order('data',{ascending:true}).order('caminho',{ascending:true}).range(k*P,k*P+P-1);if(!error){res[k]=data;break}if(t===2)erro=error}prontas++;msgB()}};
+ await Promise.all(Array.from({length:Math.min(6,pags)},pega));
+ if(erro){$('#app').innerHTML='<p class="vazio">'+esc(erro.message)+'</p>';return}
+ FOTOS=res.flat().filter(Boolean);
  const m=new Map();FOTOS.forEach(f=>{if(!m.has(f.album))m.set(f.album,[]);m.get(f.album).push(f)});
  ALB=[...m.entries()].map(([nome,its])=>({nome,its,ini:its[0].data,fim:its[its.length-1].data})).sort((a,b)=>(new Date(b.ini)-new Date(a.ini)));
  $('#bSair').hidden=false;rota();
