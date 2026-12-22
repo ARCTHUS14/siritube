@@ -124,7 +124,8 @@ async function logado(){const {data}=await sb.rpc('siritube_is_admin');if(!data)
 const BF='siritube-fotos';
 const IMG={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',bmp:'image/bmp'};
 const VID={mp4:'video/mp4',mov:'video/quicktime',m4v:'video/mp4',webm:'video/webm'};
-let fila=[],total=0,feitoBytes=0,feitos=0;
+const CONV=/^(avi|wmv|asf|mpg|mpeg|3gp|3g2|flv|mts|m2ts|mkv|mod|divx|dv)$/;
+let fila=[],filaC=[],total=0,feitoBytes=0,feitos=0;
 const GEN=/^(pictures|desktop|downloads|documents|imagens|fotos|backup unidade d|my pictures|dcim|camera)$/i;
 $('#pasta').addEventListener('change',async e=>{
  const files=[...e.target.files];$('#resumo').textContent='Conferindo '+files.length+' arquivos…';
@@ -132,50 +133,80 @@ $('#pasta').addEventListener('change',async e=>{
  fila=[];let jaFeitos=0,pul=0;const vistos=new Set();
  for(const f of files){
   const parts=f.webkitRelativePath.split('/');const nome=parts[parts.length-1],ext=(nome.split('.').pop()||'').toLowerCase();
-  const tipo=IMG[ext]?'f':VID[ext]?'v':null;
-  if(!tipo||/^(folder|albumart)/i.test(nome)||parts.some(p=>/^(\$recycle\.bin|system volume information)$/i.test(p))||(tipo==='f'&&f.size<40000)){pul++;continue}
+  const conv=CONV.test(ext);const tipo=IMG[ext]?'f':(VID[ext]||conv)?'v':null;
+  if(!tipo||/^(folder|albumart)/i.test(nome)||parts.some(p=>/^(\$recycle\.bin|system volume information)$/i.test(p))||(tipo==='f'&&f.size<40000)||(conv&&(f.size<20000||f.size>900e6))){pul++;continue}
   const k=f.size+'|'+nome.toLowerCase();if(vistos.has(k)){pul++;continue}vistos.add(k);
   const caminho=parts.join('/');if(ja.get(caminho)===f.size){jaFeitos++;continue}
   const dirs=parts.slice(0,-1);let album=dirs[dirs.length-1]||parts[0];
   if(GEN.test(album)&&dirs.length>1)album=dirs[dirs.length-2]+' – '+album;
   album=album.replace(/[_]+/g,' ').replace(/\s*\(\d{2}-\d{2}-\d{4}.*\)$/,'').trim();
   const base=hash(caminho)+'-'+slug(nome.replace(/\.[^.]+$/,''));
-  fila.push({f,caminho,album,tipo,ext,nome:nome.replace(/\.[^.]+$/,''),objeto:'o/'+base+'.'+ext,medio:tipo==='f'?'m/'+base+'.jpg':null,thumb:'t/'+base+'.jpg'});
+  fila.push({f,caminho,album,tipo,ext,conv,nome:nome.replace(/\.[^.]+$/,''),objeto:'o/'+base+'.'+(conv?'mp4':ext),medio:tipo==='f'?'m/'+base+'.jpg':null,thumb:'t/'+base+'.jpg'});
  }
  fila.sort((a,b)=>a.caminho.localeCompare(b.caminho,'pt',{numeric:true}));
- total=fila.reduce((s,x)=>s+x.f.size,0);
- const nf=fila.filter(x=>x.tipo==='f').length,nv=fila.length-nf,albs=new Set(fila.map(x=>x.album)).size;
- $('#resumo').innerHTML=fila.length?`Encontrei <b>${nf} fotos e ${nv} vídeos</b> em <b>${albs} álbuns</b>, somando <b>${mb(total)}</b>.${jaFeitos?' '+jaFeitos+' já estavam no álbum.':''} Vídeos .avi antigos e arquivos que não são foto ficam de fora.`:`<span class="ok">Tudo já está no álbum! (${jaFeitos} arquivos)</span>`;
- $('#boxComecar').hidden=!fila.length;
+ filaC=fila.filter(x=>x.conv);fila=fila.filter(x=>!x.conv);
+ total=fila.concat(filaC).reduce((s,x)=>s+x.f.size,0);
+ const todos=fila.concat(filaC),nf=todos.filter(x=>x.tipo==='f').length,nv=todos.length-nf,albs=new Set(todos.map(x=>x.album)).size;
+ $('#resumo').innerHTML=todos.length?`Encontrei <b>${nf} fotos e ${nv} vídeos</b> em <b>${albs} álbuns</b>, somando <b>${mb(total)}</b>.${jaFeitos?' '+jaFeitos+' já estavam no álbum.':''}${filaC.length?' Entre os vídeos, <b>'+filaC.length+' são antigos (.avi, .wmv, .3gp…)</b>: eu converto cada um para tocar no celular antes de enviar, então eles vão mais devagar.':''}`:`<span class="ok">Tudo já está no álbum! (${jaFeitos} arquivos)</span>`;
+ $('#boxComecar').hidden=!todos.length;
 });
 async function reduz(fonte,max,q){const w=fonte.width||fonte.videoWidth,hh=fonte.height||fonte.videoHeight;const s=Math.min(1,max/Math.max(w,hh));const c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(hh*s);c.getContext('2d').drawImage(fonte,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',q))}
 async function quadroVideo(f){return await new Promise(res=>{const v=document.createElement('video');v.muted=true;v.preload='metadata';const u=URL.createObjectURL(f);const fim=x=>{URL.revokeObjectURL(u);res(x)};v.onloadeddata=()=>{try{v.currentTime=Math.min(1,(v.duration||2)/2)}catch(e){fim(null)}};v.onseeked=async()=>{try{fim(await reduz(v,480,.75))}catch(e){fim(null)}};v.onerror=()=>fim(null);setTimeout(()=>fim(null),15000);v.src=u})}
 async function sobePequeno(path,blob){const {error}=await sb.storage.from(BF).upload(path,blob,{upsert:true,contentType:'image/jpeg',cacheControl:'31536000'});if(error)throw error}
+/* ---- conversão de vídeos antigos (ffmpeg no navegador) ---- */
+const FFV='0.12.10',FFB='https://cdn.jsdelivr.net/npm/@ffmpeg/core@'+FFV+'/dist/umd/';
+const FFW=`self.onmessage=async({data:d})=>{try{
+ if(d.t==='load'){importScripts(d.core);self.ff=await createFFmpegCore({mainScriptUrlOrBlob:d.core+'#'+btoa(JSON.stringify({wasmURL:d.wasm,workerURL:''}))});ff.setLogger(()=>{});ff.setProgress(p=>postMessage({t:'prog',p:p&&p.progress}));postMessage({t:'ok'});return}
+ if(d.t==='conv'){ff.FS.writeFile(d.ent,new Uint8Array(d.buf));ff.setTimeout(-1);ff.exec(...d.args);const r=ff.ret;ff.reset();let out=null;try{out=ff.FS.readFile(d.sai)}catch(e){}
+  try{ff.FS.unlink(d.ent)}catch(e){}try{ff.FS.unlink(d.sai)}catch(e){}
+  if(r!==0||!out||!out.length)postMessage({t:'erro',m:'ffmpeg terminou com código '+r});else postMessage({t:'ok',out},[out.buffer])}
+}catch(e){postMessage({t:'erro',m:String(e&&e.message||e)})}};`;
+let ffw=null,convAtivo=false,convIdx=0,convNome='',convPct=0;
+async function blobURL(u,t){const r=await fetch(u);if(!r.ok)throw new Error('não baixou '+u);return URL.createObjectURL(new Blob([await r.arrayBuffer()],{type:t}))}
+function pede(msg,trans){return new Promise((res,rej)=>{ffw.onmessage=({data})=>{if(data.t==='prog'){if(isFinite(data.p))convPct=Math.max(0,Math.min(1,data.p));return}ffw.onmessage=null;data.t==='ok'?res(data):rej(new Error(data.m))};ffw.onerror=e=>{rej(new Error(e.message||'o conversor travou'))};ffw.postMessage(msg,trans||[])})}
+async function iniciaFF(){if(ffw)return;ffw=new Worker(URL.createObjectURL(new Blob([FFW],{type:'text/javascript'})));
+ try{await pede({t:'load',core:await blobURL(FFB+'ffmpeg-core.js','text/javascript'),wasm:await blobURL(FFB+'ffmpeg-core.wasm','application/wasm')})}catch(e){ffw.terminate();ffw=null;throw e}}
+async function converte(it){await iniciaFF();convNome=it.album+' › '+it.nome;convPct=0;
+ const ent='entrada.'+it.ext,buf=await it.f.arrayBuffer();
+ const args=['-i',ent,'-map','0:v:0','-map','0:a:0?','-c:v','libx264','-preset','veryfast','-crf','24','-pix_fmt','yuv420p','-vf','scale=trunc(iw/2)*2:trunc(ih/2)*2','-c:a','aac','-b:a','128k','-ac','2','-movflags','+faststart','saida.mp4'];
+ try{const r=await pede({t:'conv',ent,sai:'saida.mp4',buf,args},[buf]);return new Blob([r.out],{type:'video/mp4'})}
+ catch(e){try{ffw.terminate()}catch(_){}ffw=null;throw e}
+ finally{convNome='';convPct=0}}
+const espera=ms=>new Promise(r=>setTimeout(r,ms));
+async function laneConv(){if(convAtivo||!filaC.length)return;convAtivo=true;
+ while(convIdx<filaC.length){if(pausado){await espera(1500);continue}
+  const it=filaC[convIdx++];
+  try{it.blob=await converte(it)}catch(e){log('Não consegui converter '+it.album+' › '+it.nome+': '+(e.message||e),'erro');continue}
+  await new Promise(r=>{it.done=r;envia(it,0)})}
+ convAtivo=false;if(idx>=fila.length&&!ativos.size)fim()}
 /* ---- 3. envio ---- */
 let pausado=false,ativos=new Map(),inicio=0,bytesInicio=0,idx=0;
 const LIM=3;
-$('#bComecar').addEventListener('click',()=>{$('#boxPasta').hidden=true;$('#boxEnvio').hidden=false;inicio=Date.now();bytesInicio=0;acorda();for(let i=0;i<LIM;i++)proximo();tick()});
+$('#bComecar').addEventListener('click',()=>{$('#boxPasta').hidden=true;$('#boxEnvio').hidden=false;inicio=Date.now();bytesInicio=0;acorda();for(let i=0;i<LIM;i++)proximo();laneConv();tick()});
 $('#bPausa').addEventListener('click',()=>{pausado=!pausado;$('#bPausa').textContent=pausado?'Continuar':'Pausar';
  if(pausado)ativos.forEach(a=>a.up&&a.up.abort());else{ativos.forEach(a=>a.up&&a.up.start())}});
 let wake=null;async function acorda(){try{wake=await navigator.wakeLock.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!wake)acorda()});
 function log(t,cl){const d=document.createElement('div');if(cl)d.className=cl;d.textContent=new Date().toLocaleTimeString('pt-BR').slice(0,5)+'  '+t;$('#log').prepend(d)}
-function proximo(){if(pausado)return;if(idx>=fila.length){if(!ativos.size)fim();return}const it=fila[idx++];envia(it,0)}
+function proximo(){if(pausado)return;if(idx>=fila.length){if(!ativos.size&&!convAtivo)fim();return}const it=fila[idx++];envia(it,0)}
 async function registra(it){
  let thumb=null,medio=null;
- try{if(it.tipo==='f'){const bmp=await createImageBitmap(it.f,{imageOrientation:'from-image'});await sobePequeno(it.medio,await reduz(bmp,1600,.82));medio=it.medio;await sobePequeno(it.thumb,await reduz(bmp,480,.75));thumb=it.thumb;bmp.close&&bmp.close()}else{const b=await quadroVideo(it.f);if(b){await sobePequeno(it.thumb,b);thumb=it.thumb}}}catch(e){log('Sem miniatura: '+it.nome)}
+ try{if(it.tipo==='f'){const bmp=await createImageBitmap(it.f,{imageOrientation:'from-image'});await sobePequeno(it.medio,await reduz(bmp,1600,.82));medio=it.medio;await sobePequeno(it.thumb,await reduz(bmp,480,.75));thumb=it.thumb;bmp.close&&bmp.close()}else{const b=await quadroVideo(it.blob||it.f);if(b){await sobePequeno(it.thumb,b);thumb=it.thumb}}}catch(e){log('Sem miniatura: '+it.nome)}
  const {error}=await sb.from('siritube_fotos').upsert({caminho:it.caminho,album:it.album,nome:it.nome,tipo:it.tipo,tamanho:it.f.size,data:new Date(it.f.lastModified||Date.now()).toISOString(),objeto:it.objeto,medio,thumb,enviado_em:new Date().toISOString()});if(error)throw error}
 function envia(it,tent){
  const a={it,env:0};ativos.set(it.caminho,a);
- const ok=async()=>{try{await registra(it);feitos++;feitoBytes+=it.f.size;log('Enviado: '+it.album+' › '+it.nome,'ok')}catch(e){log('Subiu, mas não registrou '+it.caminho+': '+(e.message||e),'erro')}ativos.delete(it.caminho);proximo()};
- const falha=e=>{ativos.delete(it.caminho);if(tent<4){log('Tentando de novo ('+(tent+1)+'): '+it.nome);setTimeout(()=>{if(!pausado)envia(it,tent+1);else fila.splice(idx,0,it)},5000*(tent+1))}else{log('Não consegui enviar '+it.caminho+': '+(e&&e.message||e),'erro');proximo()}};
- if(it.f.size<=6*1024*1024){
-  sb.storage.from(BF).upload(it.objeto,it.f,{upsert:true,contentType:IMG[it.ext]||VID[it.ext]||it.f.type,cacheControl:'31536000'}).then(({error})=>{if(error)falha(error);else{a.env=it.f.size;ok()}}).catch(falha);return}
- const up=new tus.Upload(it.f,{endpoint:TUS,retryDelays:[0,3000,5000,10000,20000],chunkSize:6*1024*1024,uploadDataDuringCreation:true,removeFingerprintOnSuccess:true,
+ const src=it.blob||it.f,esc2=it.f.size/src.size;
+ const segue=()=>{if(it.done){const d=it.done;it.done=null;d()}else proximo()};
+ const ok=async()=>{try{await registra(it);feitos++;feitoBytes+=it.f.size;log('Enviado: '+it.album+' › '+it.nome,'ok')}catch(e){log('Subiu, mas não registrou '+it.caminho+': '+(e.message||e),'erro')}it.blob=null;ativos.delete(it.caminho);segue()};
+ const falha=e=>{ativos.delete(it.caminho);if(tent<4){log('Tentando de novo ('+(tent+1)+'): '+it.nome);setTimeout(()=>{if(!pausado)envia(it,tent+1);else if(it.done)envia(it,tent+1);else fila.splice(idx,0,it)},5000*(tent+1))}else{log('Não consegui enviar '+it.caminho+': '+(e&&e.message||e),'erro');it.blob=null;segue()}};
+ const tipoC=it.conv?'video/mp4':IMG[it.ext]||VID[it.ext]||it.f.type;
+ if(src.size<=6*1024*1024){
+  sb.storage.from(BF).upload(it.objeto,src,{upsert:true,contentType:tipoC,cacheControl:'31536000'}).then(({error})=>{if(error)falha(error);else{a.env=it.f.size;ok()}}).catch(falha);return}
+ const up=new tus.Upload(src,{endpoint:TUS,retryDelays:[0,3000,5000,10000,20000],chunkSize:6*1024*1024,uploadDataDuringCreation:true,removeFingerprintOnSuccess:true,
   headers:{'x-upsert':'true'},
-  metadata:{bucketName:BF,objectName:it.objeto,contentType:IMG[it.ext]||VID[it.ext]||it.f.type,cacheControl:'31536000'},
+  metadata:{bucketName:BF,objectName:it.objeto,contentType:tipoC,cacheControl:'31536000'},
   onBeforeRequest:req=>{req.setHeader('authorization','Bearer '+token);req.setHeader('apikey',CHAVE)},
-  onProgress:(s)=>{a.env=s},onError:falha,onSuccess:()=>{a.env=it.f.size;ok()}});
+  onProgress:(s)=>{a.env=s*esc2},onError:falha,onSuccess:()=>{a.env=it.f.size;ok()}});
  a.up=up;
  up.findPreviousUploads().then(p=>{if(p.length)up.resumeFromPreviousUpload(p[0]);up.start()});
 }
@@ -183,9 +214,9 @@ function tick(){
  let env=feitoBytes;ativos.forEach(a=>env+=a.env);
  const pct=total?env/total*100:100,el=(Date.now()-inicio)/1000,vel=el>20?env/el:0;
  $('#pct').textContent=(pct>=99.95&&env<total?99.9:pct).toFixed(1).replace('.',',')+'%';$('#barra').style.width=pct+'%';
- $('#nFeitos').textContent=feitos;$('#nFalta').textContent=fila.length-feitos;$('#nBytes').textContent=mb(env)+' de '+mb(total);$('#nTempo').textContent=pausado?'pausado':vel?tempo((total-env)/vel):'calculando…';
- $('#agora').innerHTML=[...ativos.values()].map(a=>`<div>${esc(a.it.album+' › '+a.it.nome)} <small>${mb(a.env)} de ${mb(a.it.f.size)}</small><i><b style="width:${(a.env/a.it.f.size*100).toFixed(1)}%"></b></i></div>`).join('');
- if(idx<fila.length||ativos.size)setTimeout(tick,1000);
+ $('#nFeitos').textContent=feitos;$('#nFalta').textContent=fila.length+filaC.length-feitos;$('#nBytes').textContent=mb(env)+' de '+mb(total);$('#nTempo').textContent=pausado?'pausado':vel?tempo((total-env)/vel):'calculando…';
+ $('#agora').innerHTML=[...ativos.values()].map(a=>`<div>${esc(a.it.album+' › '+a.it.nome)} <small>${mb(a.env)} de ${mb(a.it.f.size)}</small><i><b style="width:${(a.env/a.it.f.size*100).toFixed(1)}%"></b></i></div>`).join('')+(convNome?`<div>Convertendo vídeo antigo: ${esc(convNome)} <small>${Math.round(convPct*100)}%</small><i><b style="width:${(convPct*100).toFixed(1)}%"></b></i></div>`:'');
+ if(idx<fila.length||ativos.size||convAtivo)setTimeout(tick,1000);
 }
 function fim(){$('#pct').textContent='100%';$('#barra').style.width='100%';$('#nTempo').textContent='pronto!';$('#agora').innerHTML='<div class="ok">Tudo enviado! As fotos já estão no álbum da família.</div>';log('Envio terminado.','ok');try{wake&&wake.release()}catch(e){}}
 addEventListener('beforeunload',e=>{if(ativos.size){e.preventDefault();e.returnValue=''}});
